@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      SA_PASSWORD: "YourStrong!Pass123"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    networks:
+      - abp-network
+
+  dbmigrator:
+    build:
+      context: .
+      dockerfile: src/AbpSolution1.DbMigrator/Dockerfile
+    depends_on:
+      - db
+    environment:
+      ConnectionStrings__Default: "Server=db;Database=AbpDb;User Id=sa;Password=YourStrong!Pass123;TrustServerCertificate=True"
+    restart: "no"
+    networks:
+      - abp-network
+
+  webhost:
+    build:
+      context: .
+      dockerfile: src/AbpSolution1.Web/Dockerfile
+    depends_on:
+      - dbmigrator
+    ports:
+      - "44386:44386"
+    environment:
+      ASPNETCORE_URLS: "http://+:44386"
+      ConnectionStrings__Default: "Server=db;Database=AbpDb;User Id=sa;Password=YourStrong!Pass123;TrustServerCertificate=True"
+    networks:
+      - abp-network
+
+volumes:
+  sql_data:
+
+networks:
+  abp-network:
+    name: test-network
+    driver: bridge
